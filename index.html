@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lantro ERP · Theo dõi bug</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* ====== CẤU HÌNH: dán 2 giá trị từ Supabase > Project Settings > API ====== */
+window.APP_CONFIG = {
+  SUPABASE_URL: "https://iihkolrtgzhfhguifprt.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_weDC8E5CpP8RA7Tbvq0d1w_tDYBvXlB"
+};
+</script>
+<style>
+:root{--paper:#f4f6f8;--card:#fff;--ink:#17202b;--ink2:#3b4654;--muted:#667085;--rule:#d6dce4;--rule2:#e9edf2;--accent:#1f5f8b;--accent-soft:#e3eef6;
+--ok:#087443;--ok-bg:#e5f4ec;--warn:#a64b00;--warn-bg:#fdf0e2;--bad:#b42318;--bad-bg:#fdecea;--neu:#475467;--neu-bg:#eceff3;--info:#1f5f8b;--info-bg:#e3eef6;--pur:#6b5bb5;--pur-bg:#efedf9;
+--crit:#7a1410;--high:#c4320a;--med:#b25e00;--low:#667085}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Be Vietnam Pro",system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+header.app{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--rule)}
+header.app .in{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 20px}
+header.app h1{font-size:17px;margin:0 8px 0 0;white-space:nowrap}
+.sp{flex:1}
+.btn{padding:6px 12px;border:1px solid var(--rule);border-radius:7px;background:var(--card);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{padding:3px 9px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+select,input[type=text],input[type=password],input[type=search],input[type=date],textarea{padding:6px 10px;border:1px solid var(--rule);border-radius:7px;background:var(--card)}
+.who{font-size:13px;color:var(--ink2)}
+.who b{color:var(--accent)}
+.tabs{display:flex;gap:4px;padding:0 20px}
+.tabs button{border:0;background:none;padding:8px 14px;border-bottom:2.5px solid transparent;cursor:pointer;color:var(--ink2);font-weight:500}
+.tabs button.on{border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 60px}
+.hide{display:none!important}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.filters input[type=search]{min-width:240px;flex:1}
+.count{color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.stat{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;min-width:190px}
+.stat h4{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:600}
+.stat .n{font-size:22px;font-weight:700}
+.stat .sub{font-size:12.5px;color:var(--ink2)}
+.wrap{overflow:auto;background:var(--card);border:1px solid var(--rule);border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-weight:600;color:var(--ink2);border-bottom:1.5px solid var(--rule);padding:8px 10px;background:var(--card);position:sticky;top:0;z-index:1;white-space:nowrap}
+td{border-bottom:1px solid var(--rule2);padding:8px 10px;vertical-align:top}
+td.id a{font-weight:700;color:var(--accent);text-decoration:none;white-space:nowrap}
+td.t{min-width:280px;max-width:460px}
+td.t .m{font-size:12.5px;color:var(--muted)}
+td.p{min-width:200px;max-width:260px}
+.sev{display:inline-block;padding:0 7px;border-radius:4px;font-size:12px;font-weight:700;white-space:nowrap;border:1.5px solid currentColor}
+.s-crit{color:#fff;background:var(--crit);border-color:var(--crit)}.s-high{color:var(--high)}.s-med{color:var(--med)}.s-low{color:var(--low);border-style:dashed}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.c-none{color:var(--muted);background:#f1f3f5;font-weight:500}
+.c-ok{color:var(--ok);background:var(--ok-bg)}.c-warn{color:var(--warn);background:var(--warn-bg)}.c-bad{color:var(--bad);background:var(--bad-bg)}
+.c-neu{color:var(--neu);background:var(--neu-bg)}.c-info{color:var(--info);background:var(--info-bg)}.c-pur{color:var(--pur);background:var(--pur-bg)}
+.note{font-size:12.5px;color:var(--ink2);white-space:pre-wrap;margin-top:3px;max-height:7.5em;overflow:auto}
+.meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.prev{font-size:12px;color:var(--muted);margin-top:4px;border-left:2px solid var(--rule);padding-left:6px}
+.edit select{width:100%;margin-bottom:4px}
+.edit textarea{width:100%;min-height:54px;resize:vertical;font-size:13px}
+.edit .row{display:flex;gap:6px;align-items:center;margin-top:4px}
+.saved{color:var(--ok);font-size:12px}
+.err{color:var(--bad);font-size:12.5px}
+#reportFrame{width:100%;height:calc(100vh - 118px);border:1px solid var(--rule);border-radius:10px;background:#fff}
+.empty{background:var(--card);border:1px dashed var(--rule);border-radius:10px;padding:30px;text-align:center;color:var(--ink2)}
+dialog{border:1px solid var(--rule);border-radius:12px;padding:20px 22px;max-width:520px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h3{margin:0 0 12px}
+dialog label{display:block;font-weight:600;margin:10px 0 4px}
+dialog input{width:100%}
+dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.small{font-size:12.5px;color:var(--muted)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17202b;color:#fff;padding:8px 16px;border-radius:8px;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="app">
+  <div class="in">
+    <h1>Lantro ERP · Theo dõi bug</h1>
+    <label class="small" for="reportSel">Report</label>
+    <select id="reportSel" aria-label="Chọn report"></select>
+    <span class="sp"></span>
+    <span class="who" id="whoBox"></span>
+    <button class="btn" id="loginBtn">Đăng nhập bên</button>
+    <button class="btn hide" id="uploadBtn">Tải report mới</button>
+    <button class="btn" id="csvBtn">Xuất CSV</button>
+  </div>
+  <nav class="tabs" aria-label="Chế độ xem">
+    <button class="on" data-tab="table">Bảng theo dõi</button>
+    <button data-tab="report">Report đầy đủ</button>
+    <button data-tab="history">Lịch sử thay đổi</button>
+  </nav>
+</header>
+
+<main>
+  <div id="msg"></div>
+
+  <section id="tab-table">
+    <div class="stats" id="stats"></div>
+    <div class="filters">
+      <input type="search" id="fq" placeholder="Tìm theo mã, tiêu đề, module…">
+      <select id="fsev"><option value="">Mọi mức độ</option></select>
+      <select id="fmod"><option value="">Mọi module</option></select>
+      <select id="fparty"><option value="">Lọc phản hồi…</option>
+        <option value="none:ECR">ECR chưa phản hồi</option><option value="none:Lantro">Lantro chưa phản hồi</option><option value="none:PMT">PMT chưa phản hồi</option>
+        <option value="open">Chưa đóng</option><option value="closed">Đã đóng</option>
+      </select>
+      <span class="count" id="fc"></span>
+    </div>
+    <div class="wrap"><table>
+      <thead><tr><th>Mã</th><th>Mức độ</th><th>Bug</th><th>Tình trạng (report)</th><th>ECR</th><th>Lantro</th><th>PMT</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </section>
+
+  <section id="tab-report" class="hide">
+    <iframe id="reportFrame" title="Report đầy đủ"></iframe>
+  </section>
+
+  <section id="tab-history" class="hide">
+    <p class="small">200 thay đổi gần nhất của report đang chọn.</p>
+    <div class="wrap"><table>
+      <thead><tr><th>Thời gian</th><th>Bug</th><th>Bên</th><th>Người sửa</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+      <tbody id="hbody"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<dialog id="loginDlg">
+  <form method="dialog" id="loginForm">
+    <h3>Đăng nhập để cập nhật phản hồi</h3>
+    <p class="small" style="margin:0">Mỗi bên (ECR, Lantro, PMT) có một mã riêng do PMT cấp. Không cần mã nếu chỉ xem.</p>
+    <label for="codeIn">Mã của bên</label>
+    <input type="password" id="codeIn" autocomplete="off" required>
+    <label for="nameIn">Tên người cập nhật</label>
+    <input type="text" id="nameIn" placeholder="Ví dụ: Nguyễn Văn A" required>
+    <p class="err" id="loginErr"></p>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Huỷ</button><button class="btn pri" value="ok">Đăng nhập</button></div>
+  </form>
+</dialog>
+
+<dialog id="uploadDlg">
+  <form method="dialog" id="uploadForm">
+    <h3>Tải report mới</h3>
+    <p class="small" style="margin:0">Chọn file HTML report (dạng Test_Report_Bug_Register_YYYY-MM-DD.html). Tải lại cùng mã report sẽ thay nội dung report nhưng giữ nguyên phản hồi đã nhập.</p>
+    <label for="fileIn">File report</label>
+    <input type="file" id="fileIn" accept=".html,.htm,text/html" required>
+    <label for="ridIn">Mã report</label>
+    <input type="text" id="ridIn" placeholder="2026-12-06" pattern="[A-Za-z0-9._\-]{1,60}" required>
+    <label for="rdateIn">Ngày report</label>
+    <input type="date" id="rdateIn">
+    <label for="rtitleIn">Tiêu đề</label>
+    <input type="text" id="rtitleIn" required>
+    <p class="small" id="parseInfo"></p>
+    <p class="err" id="uploadErr"></p>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Huỷ</button><button class="btn pri" value="ok" id="uploadGo">Tải lên</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const PARTIES = ["ECR", "Lantro", "PMT"];
+const STATUSES = [
+  ["", "Chưa phản hồi", "c-none"],
+  ["Đã nhận", "Đã nhận", "c-info"],
+  ["Đang xử lý", "Đang xử lý", "c-warn"],
+  ["Cần làm rõ", "Cần làm rõ", "c-pur"],
+  ["Đã sửa, chờ retest", "Đã sửa, chờ retest", "c-info"],
+  ["Retest vẫn lỗi", "Retest vẫn lỗi", "c-bad"],
+  ["Đồng ý", "Đồng ý", "c-ok"],
+  ["Không đồng ý", "Không đồng ý", "c-bad"],
+  ["Không phải bug", "Không phải bug", "c-neu"],
+  ["Hoãn / ngoài phạm vi GĐ1", "Hoãn / ngoài phạm vi GĐ1", "c-neu"],
+  ["Đã đóng", "Đã đóng", "c-ok"],
+];
+const CLOSED = new Set(["Đã đóng", "Không phải bug"]);
+const SEV_ORDER = ["Nghiêm trọng", "Cao", "Trung bình", "Thấp"];
+const SEV_CLASS = { "Nghiêm trọng": "s-crit", "Cao": "s-high", "Trung bình": "s-med", "Thấp": "s-low" };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtTime = (t) => t ? new Date(t).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "";
+const statusClass = (s) => (STATUSES.find((x) => x[0] === s) || [0, 0, "c-neu"])[2];
+const toast = (t) => { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2200); };
+const showMsg = (html) => { $("msg").innerHTML = html ? `<div class="empty" style="margin-bottom:14px">${html}</div>` : ""; };
+
+const cfg = window.APP_CONFIG || {};
+if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes("YOUR-PROJECT")) {
+  showMsg("Chưa cấu hình Supabase. Mở <code>index.html</code>, điền <b>SUPABASE_URL</b> và <b>SUPABASE_ANON_KEY</b> ở đầu file.");
+  throw new Error("missing config");
+}
+const sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+const state = {
+  reports: [], reportId: null, html: "", bugs: [],
+  resp: {},   // key `${bug_id}|${party}` -> row
+  prev: {},   // key `${bug_key}|${party}` -> row from older reports
+  session: JSON.parse(localStorage.getItem("bt_session") || "null"), // {code,name,party,is_admin}
+  tab: "table",
+};
+
+/* ---------------- parsing report ---------------- */
+function parseReport(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const bugs = [...doc.querySelectorAll("details.bug[id]")].map((d) => {
+    const t = d.querySelector("summary .t");
+    const meta = t?.querySelector(".meta")?.textContent.trim() || "";
+    const title = t ? [...t.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains("meta"))).map((n) => n.textContent).join("").trim() : d.id;
+    const gl = [...d.querySelectorAll("a[href*='/work_items/'],a[href*='/issues/']")][0];
+    const glKey = gl ? gl.getAttribute("href").replace(/^https?:\/\//, "").replace(/\/-\//, "/") : "";
+    return { id: d.id, sev: d.dataset.sev || "", mod: d.dataset.mod || "", st: d.dataset.st || "", kind: d.dataset.kind || "", title, meta, key: glKey || d.id };
+  });
+  const title = (doc.querySelector("h1")?.textContent || doc.title || "Report").trim();
+  return { bugs, title, docTitle: doc.title };
+}
+
+/* ---------------- data ---------------- */
+async function loadReports() {
+  const { data, error } = await sb.from("reports").select("id,title,report_date,bug_count,updated_at").order("report_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false });
+  if (error) { showMsg("Lỗi tải danh sách report: " + esc(error.message)); return; }
+  state.reports = data;
+  const sel = $("reportSel");
+  sel.innerHTML = data.map((r) => `<option value="${esc(r.id)}">${esc(r.id)} · ${r.bug_count} bug</option>`).join("");
+  if (!data.length) {
+    showMsg("Chưa có report nào. " + (state.session?.is_admin ? "Bấm <b>Tải report mới</b> để tải file HTML đầu tiên." : "Bên PMT đăng nhập để tải report đầu tiên."));
+    $("tbody").innerHTML = ""; return;
+  }
+  const want = new URLSearchParams(location.search).get("report");
+  const id = data.some((r) => r.id === want) ? want : data.some((r) => r.id === state.reportId) ? state.reportId : data[0].id;
+  sel.value = id;
+  await openReport(id);
+}
+
+async function openReport(id) {
+  showMsg("");
+  state.reportId = id;
+  const u = new URL(location); u.searchParams.set("report", id); history.replaceState(null, "", u);
+  $("tbody").innerHTML = `<tr><td colspan="7" class="small">Đang tải…</td></tr>`;
+  // report ~4 MB: lưu bản sao trong trình duyệt để mỗi lần mở không phải tải lại (tiết kiệm băng thông Supabase free)
+  const meta = state.reports.find((r) => r.id === id);
+  const cacheKey = `/__report_cache/${encodeURIComponent(id)}/${encodeURIComponent(meta?.updated_at || "")}`;
+  let html = null, cache = null;
+  try { cache = await caches.open("bt-reports"); const hit = await cache.match(cacheKey); if (hit) html = await hit.text(); } catch {}
+  if (html == null) {
+    const { data, error } = await sb.from("reports").select("html").eq("id", id).single();
+    if (error) { showMsg("Lỗi tải report: " + esc(error.message)); return; }
+    html = data.html;
+    try { if (cache) { for (const k of await cache.keys()) if (new URL(k.url).pathname.startsWith(`/__report_cache/${encodeURIComponent(id)}/`)) await cache.delete(k); await cache.put(cacheKey, new Response(html)); } } catch {}
+  }
+  state.html = html;
+  state.bugs = parseReport(html).bugs;
+  fillFilterOptions();
+  await loadResponses();
+  renderTable();
+  state.frameLoadedFor = null;
+  if (state.tab === "report") loadFrame();
+  if (state.tab === "history") loadHistory();
+}
+
+async function loadResponses() {
+  const { data, error } = await sb.from("responses").select("*").eq("report_id", state.reportId);
+  if (error) { showMsg("Lỗi tải phản hồi: " + esc(error.message)); return; }
+  state.resp = {};
+  for (const r of data) state.resp[`${r.bug_id}|${r.party}`] = r;
+  // phản hồi từ các report trước (để gợi ý)
+  state.prev = {};
+  const keys = [...new Set(state.bugs.map((b) => b.key))];
+  for (let i = 0; i < keys.length; i += 80) {
+    const { data: old } = await sb.from("responses").select("*").neq("report_id", state.reportId).in("bug_key", keys.slice(i, i + 80)).order("updated_at", { ascending: false });
+    for (const r of old || []) { const k = `${r.bug_key}|${r.party}`; if (!state.prev[k] && (r.status || r.note)) state.prev[k] = r; }
+  }
+}
+
+async function saveResponse(bug, status, note) {
+  const s = state.session;
+  if (!s) throw new Error("Chưa đăng nhập");
+  const { data, error } = await sb.rpc("save_response", { p_code: s.code, p_report_id: state.reportId, p_bug_id: bug.id, p_bug_key: bug.key, p_status: status, p_note: note, p_name: s.name });
+  if (error) throw new Error(error.message);
+  state.resp[`${data.bug_id}|${data.party}`] = data;
+  return data;
+}
+
+/* ---------------- rendering: table ---------------- */
+function fillFilterOptions() {
+  const sevs = SEV_ORDER.filter((s) => state.bugs.some((b) => b.sev === s));
+  $("fsev").innerHTML = `<option value="">Mọi mức độ</option>` + sevs.map((s) => `<option>${esc(s)}</option>`).join("");
+  const mods = [...new Set(state.bugs.map((b) => b.mod))].sort();
+  $("fmod").innerHTML = `<option value="">Mọi module</option>` + mods.map((s) => `<option>${esc(s)}</option>`).join("");
+}
+
+const isClosed = (bugId) => CLOSED.has(state.resp[`${bugId}|PMT`]?.status);
+
+function partyCellView(bug, party) {
+  const r = state.resp[`${bug.id}|${party}`];
+  let h = "";
+  if (r && (r.status || r.note)) {
+    h += `<span class="chip ${statusClass(r.status)}">${esc(r.status || "Chưa phản hồi")}</span>`;
+    if (r.note) h += `<div class="note">${esc(r.note)}</div>`;
+    h += `<div class="meta">${esc(r.updated_by || "")} · ${fmtTime(r.updated_at)}</div>`;
+  } else {
+    h += `<span class="chip c-none">Chưa phản hồi</span>`;
+    const p = state.prev[`${bug.key}|${party}`];
+    if (p) h += `<div class="prev">Report ${esc(p.report_id)}: <b>${esc(p.status || "—")}</b>${p.note ? " · " + esc(p.note.slice(0, 120)) : ""}</div>`;
+  }
+  return h;
+}
+
+function partyCellEdit(bug, party) {
+  const r = state.resp[`${bug.id}|${party}`] || {};
+  const p = state.prev[`${bug.key}|${party}`];
+  const opts = STATUSES.map(([v, label]) => `<option value="${esc(v)}" ${v === (r.status || "") ? "selected" : ""}>${esc(label)}</option>`).join("");
+  return `<div class="edit" data-bug="${esc(bug.id)}">
+    <select aria-label="Trạng thái ${esc(party)} cho ${esc(bug.id)}">${opts}</select>
+    <textarea placeholder="Ghi chú / phản hồi của ${esc(party)}…" aria-label="Ghi chú ${esc(party)} cho ${esc(bug.id)}">${esc(r.note || "")}</textarea>
+    <div class="row"><button class="btn sm pri save">Lưu</button>
+    ${!r.status && !r.note && p ? `<button class="btn sm reuse" title="Lấy lại phản hồi ở report ${esc(p.report_id)}">Dùng lại từ ${esc(p.report_id)}</button>` : ""}
+    <span class="st"></span></div>
+    ${r.updated_at ? `<div class="meta">${esc(r.updated_by || "")} · ${fmtTime(r.updated_at)}</div>` : ""}
+  </div>`;
+}
+
+function filtered() {
+  const q = $("fq").value.trim().toLowerCase(), sev = $("fsev").value, mod = $("fmod").value, fp = $("fparty").value;
+  return state.bugs.filter((b) => {
+    if (q && !`${b.id} ${b.title} ${b.mod} ${b.meta} ${b.st} ${b.kind}`.toLowerCase().includes(q)) return false;
+    if (sev && b.sev !== sev) return false;
+    if (mod && b.mod !== mod) return false;
+    if (fp.startsWith("none:")) { const r = state.resp[`${b.id}|${fp.slice(5)}`]; if (r && r.status) return false; }
+    if (fp === "open" && isClosed(b.id)) return false;
+    if (fp === "closed" && !isClosed(b.id)) return false;
+    return true;
+  });
+}
+
+function renderStats() {
+  const n = state.bugs.length;
+  $("stats").innerHTML = PARTIES.map((p) => {
+    const done = state.bugs.filter((b) => state.resp[`${b.id}|${p}`]?.status).length;
+    return `<div class="stat"><h4>${p}</h4><div class="n">${done}/${n}</div><div class="sub">bug đã có phản hồi</div></div>`;
+  }).join("") + `<div class="stat"><h4>Đã đóng</h4><div class="n">${state.bugs.filter((b) => isClosed(b.id)).length}/${n}</div><div class="sub">PMT đánh dấu Đã đóng / Không phải bug</div></div>`;
+}
+
+function renderTable() {
+  renderStats();
+  const list = filtered();
+  $("fc").textContent = `${list.length} / ${state.bugs.length} bug`;
+  const mine = state.session?.party;
+  $("tbody").innerHTML = list.map((b) => `<tr data-bug="${esc(b.id)}">
+    <td class="id"><a href="#" data-goto="${esc(b.id)}" title="Xem chi tiết trong report">${esc(b.id)}</a></td>
+    <td><span class="sev ${SEV_CLASS[b.sev] || ""}">${esc(b.sev)}</span></td>
+    <td class="t">${esc(b.title)}<div class="m">${esc(b.mod)} · ${esc(b.meta)}</div></td>
+    <td class="small">${esc(b.st)}</td>
+    ${PARTIES.map((p) => `<td class="p" data-party="${p}">${p === mine ? partyCellEdit(b, p) : partyCellView(b, p)}</td>`).join("")}
+  </tr>`).join("") || `<tr><td colspan="7" class="small">Không có bug phù hợp bộ lọc.</td></tr>`;
+}
+
+/* event delegation for edit cells (main table + iframe panels share logic) */
+function wireEdit(root, getBug, onSaved) {
+  root.addEventListener("click", async (e) => {
+    const box = e.target.closest(".edit");
+    if (!box) return;
+    const bug = getBug(box.dataset.bug);
+    if (e.target.classList.contains("reuse")) {
+      e.preventDefault();
+      const p = state.prev[`${bug.key}|${state.session.party}`];
+      box.querySelector("select").value = p.status; box.querySelector("textarea").value = p.note || "";
+      e.target.remove(); return;
+    }
+    if (!e.target.classList.contains("save")) return;
+    e.preventDefault();
+    const st = box.querySelector(".st"), btn = e.target;
+    btn.disabled = true; st.className = "st small"; st.textContent = "Đang lưu…";
+    try {
+      await saveResponse(bug, box.querySelector("select").value, box.querySelector("textarea").value);
+      st.className = "st saved"; st.textContent = "Đã lưu ✓"; toast(`Đã lưu phản hồi ${state.session.party} cho ${bug.id}`);
+      onSaved(bug);
+    } catch (err) { st.className = "st err"; st.textContent = err.message; }
+    finally { btn.disabled = false; }
+  });
+}
+const bugById = (id) => state.bugs.find((b) => b.id === id);
+wireEdit($("tbody"), bugById, (bug) => { renderStats(); refreshFramePanels(bug.id, true); });
+$("tbody").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-goto]"); if (!a) return;
+  e.preventDefault(); switchTab("report"); gotoBugInFrame(a.dataset.goto);
+});
+["fq", "fsev", "fmod", "fparty"].forEach((id) => $(id).addEventListener("input", renderTable));
+
+/* ---------------- report iframe ---------------- */
+const FRAME_CSS = `
+.bt-panel{margin:0 0 14px;padding:12px 14px;border:1.5px solid var(--accent,#1f5f8b);border-radius:10px;background:var(--accent-soft,#e3eef6);grid-column:1/-1}
+.bt-panel h5{margin:0 0 8px;font-size:14px}
+.bt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:800px){.bt-grid{grid-template-columns:minmax(0,1fr)}}
+.bt-col{background:var(--card,#fff);border:1px solid var(--rule,#d6dce4);border-radius:8px;padding:8px 10px;font-size:13.5px}
+.bt-col b.p{display:block;margin-bottom:4px}
+.bt-badges{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.bt-dot{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:999px}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:600}
+.c-none{color:#667085;background:#f1f3f5;font-weight:500}.c-ok{color:#087443;background:#e5f4ec}.c-warn{color:#a64b00;background:#fdf0e2}.c-bad{color:#b42318;background:#fdecea}.c-neu{color:#475467;background:#eceff3}.c-info{color:#1f5f8b;background:#e3eef6}.c-pur{color:#6b5bb5;background:#efedf9}
+.note{font-size:12.5px;white-space:pre-wrap;margin-top:3px}.meta{font-size:11.5px;color:#667085;margin-top:2px}
+.prev{font-size:12px;color:#667085;margin-top:4px;border-left:2px solid #d6dce4;padding-left:6px}
+.edit select,.edit textarea{width:100%;font:inherit;font-size:13px;padding:5px 8px;border:1px solid #d6dce4;border-radius:6px;margin-bottom:4px;background:#fff;color:#17202b}
+.edit textarea{min-height:60px;resize:vertical}
+.edit .row{display:flex;gap:6px;align-items:center}
+.btn{font:inherit;font-size:13px;padding:3px 10px;border:1px solid #d6dce4;border-radius:6px;background:#fff;cursor:pointer;color:#17202b}
+.btn.pri{background:#1f5f8b;border-color:#1f5f8b;color:#fff}
+.saved{color:#087443;font-size:12px}.err{color:#b42318;font-size:12.5px}.small{font-size:12px;color:#667085}`;
+
+function loadFrame() {
+  if (state.frameLoadedFor === state.reportId) return;
+  const f = $("reportFrame");
+  f.onload = () => { state.frameLoadedFor = state.reportId; decorateFrame(); if (state.pendingGoto) { gotoBugInFrame(state.pendingGoto); state.pendingGoto = null; } };
+  f.srcdoc = state.html;
+}
+
+function frameDoc() { try { return $("reportFrame").contentDocument; } catch { return null; } }
+
+function panelHTML(bug) {
+  const mine = state.session?.party;
+  return `<h5>Phản hồi các bên</h5><div class="bt-grid">${PARTIES.map((p) => `<div class="bt-col" data-party="${p}"><b class="p">${p}</b>${p === mine ? partyCellEdit(bug, p) : partyCellView(bug, p)}</div>`).join("")}</div>`;
+}
+function badgesHTML(bug) {
+  return PARTIES.map((p) => { const s = state.resp[`${bug.id}|${p}`]?.status; return `<span class="bt-dot chip ${statusClass(s || "")}" title="${p}: ${esc(s || "Chưa phản hồi")}">${p}</span>`; }).join("");
+}
+
+function decorateFrame() {
+  const d = frameDoc(); if (!d) return;
+  if (!d.getElementById("bt-style")) { const st = d.createElement("style"); st.id = "bt-style"; st.textContent = FRAME_CSS; d.head.appendChild(st); }
+  d.querySelectorAll("a[href]").forEach((a) => { if (!a.getAttribute("href").startsWith("#")) a.target = "_blank"; });
+  for (const bug of state.bugs) {
+    const det = d.getElementById(bug.id); if (!det) continue;
+    let panel = det.querySelector(".bt-panel");
+    if (!panel) { panel = d.createElement("div"); panel.className = "bt-panel"; const body = det.querySelector(".body") || det; body.insertBefore(panel, body.firstChild); }
+    panel.dataset.bug = bug.id;
+    panel.innerHTML = panelHTML(bug);
+    const t = det.querySelector("summary .t");
+    if (t) { let bd = t.querySelector(".bt-badges"); if (!bd) { bd = d.createElement("span"); bd.className = "bt-badges"; t.insertBefore(bd, t.querySelector(".meta")); } bd.innerHTML = badgesHTML(bug); }
+  }
+  if (!d.body.dataset.btWired) { d.body.dataset.btWired = "1"; wireEdit(d.body, bugById, (bug) => { renderTable(); refreshFramePanels(bug.id, true); }); }
+}
+
+function refreshFramePanels(onlyId, redrawMine = false) {
+  const d = frameDoc(); if (!d || state.frameLoadedFor !== state.reportId) return;
+  for (const bug of state.bugs) {
+    if (onlyId && bug.id !== onlyId) continue;
+    const det = d.getElementById(bug.id); if (!det) continue;
+    const bd = det.querySelector(".bt-badges"); if (bd) bd.innerHTML = badgesHTML(bug);
+    const panel = det.querySelector(".bt-panel");
+    // ô của chính mình chỉ vẽ lại khi vừa lưu, để không mất nội dung đang gõ
+    if (panel) PARTIES.forEach((p) => {
+      const mine = p === state.session?.party;
+      if (mine && !redrawMine) return;
+      const col = panel.querySelector(`.bt-col[data-party="${p}"]`);
+      if (col) col.innerHTML = `<b class="p">${p}</b>` + (mine ? partyCellEdit(bug, p) : partyCellView(bug, p));
+    });
+  }
+}
+
+function gotoBugInFrame(id) {
+  if (state.frameLoadedFor !== state.reportId) { state.pendingGoto = id; loadFrame(); return; }
+  const d = frameDoc(); const det = d?.getElementById(id); if (!det) return;
+  det.open = true; det.scrollIntoView({ block: "start" });
+}
+
+/* ---------------- history ---------------- */
+async function loadHistory() {
+  const { data, error } = await sb.from("response_log").select("*").eq("report_id", state.reportId).order("created_at", { ascending: false }).limit(200);
+  if (error) { $("hbody").innerHTML = `<tr><td colspan="6" class="err">${esc(error.message)}</td></tr>`; return; }
+  $("hbody").innerHTML = data.map((r) => `<tr><td class="small">${fmtTime(r.created_at)}</td><td><b>${esc(r.bug_id)}</b></td><td>${esc(r.party)}</td><td>${esc(r.updated_by || "")}</td><td><span class="chip ${statusClass(r.status)}">${esc(r.status || "Chưa phản hồi")}</span></td><td class="note">${esc(r.note)}</td></tr>`).join("") || `<tr><td colspan="6" class="small">Chưa có thay đổi.</td></tr>`;
+}
+
+/* ---------------- tabs ---------------- */
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  ["table", "report", "history"].forEach((t) => $("tab-" + t).classList.toggle("hide", t !== tab));
+  if (tab === "report" && state.html) loadFrame();
+  if (tab === "history" && state.reportId) loadHistory();
+  if (tab === "table") renderTable();
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+$("reportSel").addEventListener("change", (e) => openReport(e.target.value));
+
+/* ---------------- login ---------------- */
+function renderWho() {
+  const s = state.session;
+  $("whoBox").innerHTML = s ? `Đang cập nhật với tư cách <b>${esc(s.party)}</b> · ${esc(s.name)}` : `<span class="small">Chế độ chỉ xem</span>`;
+  $("loginBtn").textContent = s ? "Đăng xuất" : "Đăng nhập bên";
+  $("uploadBtn").classList.toggle("hide", !s?.is_admin);
+}
+$("loginBtn").addEventListener("click", () => {
+  if (state.session) { state.session = null; localStorage.removeItem("bt_session"); renderWho(); renderTable(); state.frameLoadedFor === state.reportId && decorateFrame(); return; }
+  $("loginErr").textContent = ""; $("nameIn").value = localStorage.getItem("bt_name") || ""; $("codeIn").value = "";
+  $("loginDlg").showModal();
+});
+$("loginForm").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "ok") return;
+  e.preventDefault();
+  const code = $("codeIn").value.trim(), name = $("nameIn").value.trim();
+  const { data, error } = await sb.rpc("check_code", { p_code: code });
+  if (error || !data?.length) { $("loginErr").textContent = error?.message || "Mã không đúng"; return; }
+  state.session = { code, name, party: data[0].party, is_admin: data[0].is_admin };
+  localStorage.setItem("bt_session", JSON.stringify(state.session)); localStorage.setItem("bt_name", name);
+  $("loginDlg").close(); renderWho(); renderTable(); if (state.frameLoadedFor === state.reportId) decorateFrame();
+  toast(`Đã đăng nhập: ${state.session.party}`);
+});
+
+/* ---------------- upload ---------------- */
+let pendingFile = null;
+$("uploadBtn").addEventListener("click", () => { $("uploadForm").reset(); $("parseInfo").textContent = ""; $("uploadErr").textContent = ""; pendingFile = null; $("uploadDlg").showModal(); });
+$("fileIn").addEventListener("change", async () => {
+  const f = $("fileIn").files[0]; if (!f) return;
+  const html = await f.text();
+  const info = parseReport(html);
+  pendingFile = { html, count: info.bugs.length };
+  const m = f.name.match(/(\d{4}-\d{2}-\d{2})/);
+  if (m) { $("ridIn").value ||= m[1]; $("rdateIn").value ||= m[1]; }
+  $("rtitleIn").value ||= info.title;
+  const exists = state.reports.some((r) => r.id === $("ridIn").value);
+  $("parseInfo").textContent = `Đọc được ${info.bugs.length} bug (${(html.length / 1048576).toFixed(1)} MB).` + (exists ? " Mã report này đã có: tải lên sẽ thay nội dung, giữ phản hồi." : "");
+  if (!info.bugs.length) $("uploadErr").textContent = "Không thấy bug nào (cần các thẻ <details class=\"bug\" id=\"DR-..\">). Vẫn có thể tải lên để xem.";
+});
+$("uploadForm").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "ok") return;
+  e.preventDefault();
+  if (!pendingFile) { $("uploadErr").textContent = "Chọn file trước."; return; }
+  const btn = $("uploadGo"); btn.disabled = true; btn.textContent = "Đang tải…"; $("uploadErr").textContent = "";
+  const id = $("ridIn").value.trim();
+  const { error } = await sb.rpc("upload_report", { p_code: state.session.code, p_id: id, p_title: $("rtitleIn").value.trim(), p_report_date: $("rdateIn").value || null, p_html: pendingFile.html, p_bug_count: pendingFile.count, p_name: state.session.name });
+  btn.disabled = false; btn.textContent = "Tải lên";
+  if (error) { $("uploadErr").textContent = error.message; return; }
+  $("uploadDlg").close(); toast("Đã tải report " + id);
+  state.reportId = id; const u = new URL(location); u.searchParams.set("report", id); history.replaceState(null, "", u);
+  await loadReports();
+});
+
+/* ---------------- CSV ---------------- */
+$("csvBtn").addEventListener("click", () => {
+  const rows = [["Report", "Mã", "Mức độ", "Module", "Tình trạng (report)", "Bug", ...PARTIES.flatMap((p) => [`${p} trạng thái`, `${p} ghi chú`, `${p} người sửa`, `${p} thời gian`])]];
+  for (const b of state.bugs) rows.push([state.reportId, b.id, b.sev, b.mod, b.st, b.title, ...PARTIES.flatMap((p) => { const r = state.resp[`${b.id}|${p}`] || {}; return [r.status || "", r.note || "", r.updated_by || "", fmtTime(r.updated_at)]; })]);
+  const csv = "﻿" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `phan-hoi-bug_${state.reportId}.csv`; a.click();
+});
+
+/* ---------------- realtime ---------------- */
+try {
+  sb.channel("responses").on("postgres_changes", { event: "*", schema: "public", table: "responses" }, (p) => {
+    const r = p.new; if (!r || r.report_id !== state.reportId) return;
+    const k = `${r.bug_id}|${r.party}`, old = state.resp[k];
+    if (old && old.updated_at === r.updated_at) return;
+    state.resp[k] = r;
+    if (r.party !== state.session?.party) { // không làm mất nội dung đang gõ
+      const td = document.querySelector(`#tbody tr[data-bug="${CSS.escape(r.bug_id)}"] td[data-party="${r.party}"]`);
+      const bug = bugById(r.bug_id); if (td && bug) td.innerHTML = partyCellView(bug, r.party);
+      renderStats(); refreshFramePanels(r.bug_id, false);
+    }
+  }).subscribe();
+} catch (e) { console.warn("realtime off", e); }
+
+renderWho();
+loadReports();
+</script>
+</body>
+</html>
