@@ -1,0 +1,7 @@
+# Repo này công khai: chỉ đưa website (index.html) lên.
+# Không bao giờ commit mã đăng nhập các bên, file SQL có mã, hay file report.
+_private/
+*.sql
+Test_Report*.html
+*report*.html
+*.env
