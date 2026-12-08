@@ -61,6 +61,9 @@ td.p{min-width:200px;max-width:260px}
 .c-neu{color:var(--neu);background:var(--neu-bg)}.c-info{color:var(--info);background:var(--info-bg)}.c-pur{color:var(--pur);background:var(--pur-bg)}
 .note{font-size:12.5px;color:var(--ink2);white-space:pre-wrap;margin-top:3px;max-height:7.5em;overflow:auto}
 .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.hist{list-style:none;margin:6px 0 0;padding:0;max-height:15em;overflow:auto}
+.hist li{border-left:2px solid var(--rule);padding:2px 0 6px 8px;margin:0;opacity:.75}
+.hist li.latest{border-left-color:var(--accent);opacity:1}
 .prev{font-size:12px;color:var(--muted);margin-top:4px;border-left:2px solid var(--rule);padding-left:6px}
 .edit select{width:100%;margin-bottom:4px}
 select.meta-edit{font-size:12.5px;padding:2px 6px;max-width:170px}
@@ -299,6 +302,10 @@ async function loadResponses() {
   if (error) { showMsg("Lỗi tải phản hồi: " + esc(error.message)); return; }
   state.resp = {};
   for (const r of data) state.resp[`${r.bug_id}|${r.party}`] = r;
+  // lịch sử phản hồi (mới nhất lên đầu)
+  state.hist = {};
+  const { data: logs } = await sb.from("response_log").select("bug_id,party,status,note,updated_by,created_at").eq("report_id", state.reportId).neq("status", "[Phân loại]").order("created_at", { ascending: false }).limit(5000);
+  for (const e of logs || []) (state.hist[`${e.bug_id}|${e.party}`] ||= []).push(e);
   // mức độ / tình trạng đã sửa trên web
   state.meta = {};
   const { data: meta } = await sb.from("bug_meta").select("*").eq("report_id", state.reportId);
@@ -313,12 +320,18 @@ async function loadResponses() {
   }
 }
 
+function addHist(r) {
+  const k = `${r.bug_id}|${r.party}`; const list = (state.hist[k] ||= []);
+  if (list[0] && list[0].created_at === r.updated_at) return;
+  list.unshift({ bug_id: r.bug_id, party: r.party, status: r.status, note: r.note, updated_by: r.updated_by, created_at: r.updated_at });
+}
 async function saveResponse(bug, status, note) {
   const s = state.session;
   if (!s) throw new Error("Chưa đăng nhập");
   const { data, error } = await sb.rpc("save_response", { p_code: s.code, p_report_id: state.reportId, p_bug_id: bug.id, p_bug_key: bug.key, p_status: status, p_note: note, p_name: s.name });
   if (error) throw new Error(error.message);
   state.resp[`${data.bug_id}|${data.party}`] = data;
+  addHist(data);
   return data;
 }
 
@@ -332,19 +345,21 @@ function fillFilterOptions() {
 
 const isClosed = (bugId) => CLOSED.has(state.resp[`${bugId}|PMT`]?.status);
 
+function histList(bug, party) {
+  const list = state.hist?.[`${bug.id}|${party}`] || [];
+  if (!list.length) return "";
+  return `<ol class="hist">${list.map((e, i) => `<li class="${i === 0 ? "latest" : ""}"><span class="chip ${statusClass(e.status)}">${esc(e.status || "Chưa phản hồi")}</span>${e.note ? `<div class="note">${esc(e.note)}</div>` : ""}<div class="meta">${esc(e.updated_by || "")} · ${fmtTime(e.created_at)}</div></li>`).join("")}</ol>`;
+}
+
 function partyCellView(bug, party) {
   const r = state.resp[`${bug.id}|${party}`];
-  let h = "";
-  if (r && (r.status || r.note)) {
-    h += `<span class="chip ${statusClass(r.status)}">${esc(r.status || "Chưa phản hồi")}</span>`;
-    if (r.note) h += `<div class="note">${esc(r.note)}</div>`;
-    h += `<div class="meta">${esc(r.updated_by || "")} · ${fmtTime(r.updated_at)}</div>`;
-  } else {
-    h += `<span class="chip c-none">Chưa phản hồi</span>`;
-    const p = state.prev[`${bug.key}|${party}`];
-    if (p) h += `<div class="prev">Report ${esc(p.report_id)}: <b>${esc(p.status || "—")}</b>${p.note ? " · " + esc(p.note.slice(0, 120)) : ""}</div>`;
-  }
-  return h;
+  const h = histList(bug, party);
+  if (h) return h;
+  if (r && (r.status || r.note)) return `<ol class="hist"><li class="latest"><span class="chip ${statusClass(r.status)}">${esc(r.status || "Chưa phản hồi")}</span>${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}<div class="meta">${esc(r.updated_by || "")} · ${fmtTime(r.updated_at)}</div></li></ol>`;
+  let out = `<span class="chip c-none">Chưa phản hồi</span>`;
+  const p = state.prev[`${bug.key}|${party}`];
+  if (p) out += `<div class="prev">Report ${esc(p.report_id)}: <b>${esc(p.status || "—")}</b>${p.note ? " · " + esc(p.note.slice(0, 120)) : ""}</div>`;
+  return out;
 }
 
 function partyCellEdit(bug, party) {
@@ -353,12 +368,11 @@ function partyCellEdit(bug, party) {
   const opts = STATUSES.map(([v, label]) => `<option value="${esc(v)}" ${v === (r.status || "") ? "selected" : ""}>${esc(label)}</option>`).join("");
   return `<div class="edit" data-bug="${esc(bug.id)}">
     <select aria-label="Trạng thái ${esc(party)} cho ${esc(bug.id)}">${opts}</select>
-    <textarea placeholder="Ghi chú / phản hồi của ${esc(party)}…" aria-label="Ghi chú ${esc(party)} cho ${esc(bug.id)}">${esc(r.note || "")}</textarea>
+    <textarea placeholder="Thêm ghi chú mới của ${esc(party)}…" aria-label="Ghi chú mới ${esc(party)} cho ${esc(bug.id)}"></textarea>
     <div class="row"><button class="btn sm pri save">Lưu</button>
     ${!r.status && !r.note && p ? `<button class="btn sm reuse" title="Lấy lại phản hồi ở report ${esc(p.report_id)}">Dùng lại từ ${esc(p.report_id)}</button>` : ""}
     <span class="st"></span></div>
-    ${r.updated_at ? `<div class="meta">${esc(r.updated_by || "")} · ${fmtTime(r.updated_at)}</div>` : ""}
-  </div>`;
+  </div>${histList(bug, party) || (r.updated_at ? partyCellView(bug, party) : "")}`;
 }
 
 function filtered() {
@@ -411,9 +425,12 @@ function wireEdit(root, getBug, onSaved) {
     if (!e.target.classList.contains("save")) return;
     e.preventDefault();
     const st = box.querySelector(".st"), btn = e.target;
+    const cur = state.resp[`${bug.id}|${state.session.party}`];
+    const newSt = box.querySelector("select").value, newNote = box.querySelector("textarea").value.trim();
+    if (!newNote && newSt === (cur?.status || "")) { st.className = "st err"; st.textContent = "Chưa có gì mới để lưu"; return; }
     btn.disabled = true; st.className = "st small"; st.textContent = "Đang lưu…";
     try {
-      await saveResponse(bug, box.querySelector("select").value, box.querySelector("textarea").value);
+      await saveResponse(bug, newSt, newNote);
       st.className = "st saved"; st.textContent = "Đã lưu ✓"; toast(`Đã lưu phản hồi ${state.session.party} cho ${bug.id}`);
       onSaved(bug);
     } catch (err) { st.className = "st err"; st.textContent = err.message; }
@@ -421,7 +438,11 @@ function wireEdit(root, getBug, onSaved) {
   });
 }
 const bugById = (id) => state.bugs.find((b) => b.id === id);
-wireEdit($("tbody"), bugById, (bug) => { renderStats(); refreshFramePanels(bug.id, true); });
+wireEdit($("tbody"), bugById, (bug) => {
+  const td = document.querySelector(`#tbody tr[data-bug="${CSS.escape(bug.id)}"] td[data-party="${state.session.party}"]`);
+  if (td) td.innerHTML = partyCellEdit(bug, state.session.party);
+  renderStats(); refreshFramePanels(bug.id, true);
+});
 $("tbody").addEventListener("change", async (e) => {
   const sel = e.target.closest(".meta-edit"); if (!sel) return;
   const bug = bugById(sel.dataset.bug); if (!bug) return;
@@ -454,6 +475,9 @@ const FRAME_CSS = `
 .chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:600}
 .c-none{color:#667085;background:#f1f3f5;font-weight:500}.c-ok{color:#087443;background:#e5f4ec}.c-warn{color:#a64b00;background:#fdf0e2}.c-bad{color:#b42318;background:#fdecea}.c-neu{color:#475467;background:#eceff3}.c-info{color:#1f5f8b;background:#e3eef6}.c-pur{color:#6b5bb5;background:#efedf9}
 .note{font-size:12.5px;white-space:pre-wrap;margin-top:3px}.meta{font-size:11.5px;color:#667085;margin-top:2px}
+.hist{list-style:none;margin:6px 0 0;padding:0;max-height:15em;overflow:auto}
+.hist li{border-left:2px solid #d6dce4;padding:2px 0 6px 8px;margin:0;opacity:.75}
+.hist li.latest{border-left-color:#1f5f8b;opacity:1}
 .prev{font-size:12px;color:#667085;margin-top:4px;border-left:2px solid #d6dce4;padding-left:6px}
 .edit select,.edit textarea{width:100%;font:inherit;font-size:13px;padding:5px 8px;border:1px solid #d6dce4;border-radius:6px;margin-bottom:4px;background:#fff;color:#17202b}
 .edit textarea{min-height:60px;resize:vertical}
@@ -620,7 +644,7 @@ try {
     const r = p.new; if (!r || r.report_id !== state.reportId) return;
     const k = `${r.bug_id}|${r.party}`, old = state.resp[k];
     if (old && old.updated_at === r.updated_at) return;
-    state.resp[k] = r;
+    state.resp[k] = r; addHist(r);
     if (r.party !== state.session?.party) { // không làm mất nội dung đang gõ
       const td = document.querySelector(`#tbody tr[data-bug="${CSS.escape(r.bug_id)}"] td[data-party="${r.party}"]`);
       const bug = bugById(r.bug_id); if (td && bug) td.innerHTML = partyCellView(bug, r.party);
